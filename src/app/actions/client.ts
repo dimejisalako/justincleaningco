@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseDateOnly, todayInBusinessZone, visitStartInstant, addDays, formatDate } from "@/lib/dates";
-import { startAllowed } from "@/lib/schedule-rules";
+import { formatStartTime, startAllowed } from "@/lib/schedule-rules";
+import { notifyBusiness } from "@/lib/email";
 import { assignCleaners } from "@/lib/scheduling";
 import { syncPlanStatus } from "@/lib/bookings";
 import { checkServiceArea } from "@/lib/service-area-check";
@@ -154,6 +155,11 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
     });
   }
 
+  await notifyBusiness(
+    `Visit moved ${booking.confirmationCode}: ${booking.name}`,
+    `${booking.name} moved the visit to ${formatDate(newDate)} at ${formatStartTime(parsed.data.startTime)} (${booking.confirmationCode}). Cleaners: ${cleaners.map((c) => c.name).join(" and ")}.`,
+  );
+
   await db.booking.update({
     where: { id: booking.id },
     data: {
@@ -180,6 +186,10 @@ export async function cancelVisitAction(_prev: FormState, formData: FormData): P
   }
 
   await db.booking.update({ where: { id: booking.id }, data: { status: "cancelled" } });
+  await notifyBusiness(
+    `Visit cancelled ${booking.confirmationCode}: ${booking.name}`,
+    `${booking.name} cancelled the visit on ${formatDate(booking.scheduledFor)} (${booking.confirmationCode}).`,
+  );
   revalidatePath("/dashboard");
   revalidatePath("/dimeji");
   return { status: "success", message: "Visit cancelled." };

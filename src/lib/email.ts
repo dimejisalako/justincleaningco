@@ -1,33 +1,74 @@
+import nodemailer, { type Transporter } from "nodemailer";
+
 /**
- * EMAIL PLACEHOLDER.
+ * Email through Zoho (or any SMTP server).
  *
- * No email provider is chosen yet. In development (or whenever EMAIL_PROVIDER_API_KEY is empty)
- * every email is printed to the server console instead of being sent.
+ * Set in .env (or Vercel environment variables):
+ *   SMTP_HOST=smtp.zoho.com
+ *   SMTP_PORT=465
+ *   SMTP_USER=bookings@justincleaningco.com
+ *   SMTP_PASS=<Zoho app password>
+ *   EMAIL_FROM="Justin Cleaning Co. <bookings@justincleaningco.com>"
  *
- * To connect a provider (Resend, Postmark, SES, SendGrid...):
- *   1. Set EMAIL_PROVIDER_API_KEY and EMAIL_FROM in .env
- *   2. Replace the TODO block in sendEmail() with the provider's SDK call.
+ * When SMTP_HOST is empty (local development), emails are printed to the console instead.
  */
 
 export interface EmailMessage {
   to: string;
+  cc?: string[];
   subject: string;
   text: string;
 }
 
-export async function sendEmail(message: EmailMessage): Promise<void> {
-  const apiKey = process.env.EMAIL_PROVIDER_API_KEY;
+/** Who receives new booking and change notifications, and who is copied. */
+export const BOOKING_NOTIFY_TO = process.env.BOOKING_NOTIFY_TO ?? "bookings@justincleaningco.com";
+export const BOOKING_NOTIFY_CC = process.env.BOOKING_NOTIFY_CC ?? "info@justincleaningco.com";
 
-  if (!apiKey) {
+function smtpConfigured(): boolean {
+  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+let transport: Transporter | null = null;
+
+function getTransport(): Transporter {
+  if (!transport) {
+    const port = Number(process.env.SMTP_PORT ?? 465);
+    transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure: port === 465, // 465 uses TLS from the start; 587 upgrades with STARTTLS
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+  }
+  return transport;
+}
+
+export async function sendEmail(message: EmailMessage): Promise<void> {
+  if (!smtpConfigured()) {
     console.log("\n[email:dev] ----------------------------------------");
     console.log(`To: ${message.to}`);
+    if (message.cc?.length) console.log(`Cc: ${message.cc.join(", ")}`);
     console.log(`Subject: ${message.subject}`);
     console.log(message.text);
     console.log("-----------------------------------------------------\n");
     return;
   }
 
-  // TODO(owner): send through your email provider here, e.g.
-  // await resend.emails.send({ from: process.env.EMAIL_FROM, to: message.to, subject: message.subject, text: message.text });
-  console.warn("[email] EMAIL_PROVIDER_API_KEY is set but no provider is wired up yet. Email not sent.");
+  try {
+    await getTransport().sendMail({
+      from: process.env.EMAIL_FROM,
+      to: message.to,
+      cc: message.cc,
+      subject: message.subject,
+      text: message.text,
+    });
+  } catch (error) {
+    // Never fail the customer's request because an email could not be sent. The error is logged.
+    console.error("[email] Could not send email:", message.subject, error);
+  }
+}
+
+/** Sends a notification to the bookings inbox, with info@ copied. */
+export async function notifyBusiness(subject: string, text: string): Promise<void> {
+  await sendEmail({ to: BOOKING_NOTIFY_TO, cc: [BOOKING_NOTIFY_CC], subject, text });
 }

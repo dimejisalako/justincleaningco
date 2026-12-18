@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { addDays, parseDateOnly, todayInBusinessZone } from "@/lib/dates";
 import { isRecurring, newConfirmationCode } from "@/lib/bookings";
-import { sendEmail } from "@/lib/email";
+import { notifyBusiness, sendEmail } from "@/lib/email";
 import { calculatePrice } from "@/lib/pricing";
 import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
@@ -21,6 +21,8 @@ import { ADDONS, FrequencyKey, SqftTierKey, AddonKey } from "../../../config/pri
 import { checkServiceArea } from "@/lib/service-area-check";
 import { formatMoney, formatDate } from "@/lib/dates";
 import { formatStartTime, startAllowed } from "@/lib/schedule-rules";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 import { assignCleaners } from "@/lib/scheduling";
 
 /**
@@ -216,6 +218,28 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       "We'll confirm your visit shortly. Nothing is charged automatically.",
     ].join("\n"),
   });
+
+  await notifyBusiness(
+    `New booking ${confirmationCode}: ${b.name}, ${formatDate(visitDate)} at ${formatStartTime(b.startTime)}`,
+    [
+      `New booking request ${confirmationCode}`,
+      "",
+      `Client: ${b.name}`,
+      `Phone: ${b.phone}`,
+      `Email: ${b.email}`,
+      `Address: ${b.line1}, ${b.city}, TX ${b.zip}`,
+      `Date: ${formatDate(visitDate)}`,
+      `Estimated arrival: ${formatStartTime(b.startTime)}`,
+      `Cleaners: ${cleaners.map((c) => c.name).join(" and ")}`,
+      `Service: ${b.sqftTier}, ${b.frequency}${deepApplied ? ", deep clean" : ""}${useReward ? " (free deep clean reward)" : ""}`,
+      `Price: ${isCustomQuote ? "custom quote" : formatMoney(reward ? 0 : priceCents)}`,
+      b.accessNotes ? `Access notes: ${b.accessNotes}` : "",
+      "",
+      `Review in the admin area: ${SITE_URL}/dimeji`,
+    ]
+      .filter((line) => line !== "")
+      .join("\n"),
+  );
 
   redirect(`/book/confirmation?code=${confirmationCode}`);
 }

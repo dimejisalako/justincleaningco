@@ -77,6 +77,7 @@ No prices are hard-coded in components.
 - **Cleaner matching:** when a booking is submitted, two active cleaners are assigned who have no overlapping visit. If fewer than two are free at that time, the customer is asked to pick another start time or date. Reschedules are re-matched the same way.
 - **Cancel or reschedule:** 24 hours' notice before the visit's start time (Central time).
 - **Confirmation:** bookings start as `requested`. The owner confirms them in `/dimeji`.
+- **Email:** sent through Zoho SMTP (`SMTP_*` variables). Every new booking, cancellation and reschedule goes to `BOOKING_NOTIFY_TO` (bookings@justincleaningco.com) with `BOOKING_NOTIFY_CC` (info@justincleaningco.com) copied. Email failures are logged and never block a booking.
 
 ## Deploy (Vercel)
 
