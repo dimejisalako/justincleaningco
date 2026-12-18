@@ -6,14 +6,9 @@ const d = (s: string) => parseDateOnly(s)!;
 const TODAY = d("2026-11-07");
 
 describe("validatePauseRequest", () => {
-  it("rejects a start date with less than 7 days' notice", () => {
-    const r = validatePauseRequest(TODAY, { startDate: d("2026-11-10"), endDate: d("2026-11-20") }, []);
-    expect(r.ok).toBe(false);
-  });
-
-  it("accepts a start exactly 7 days out", () => {
-    const r = validatePauseRequest(TODAY, { startDate: d("2026-11-14"), endDate: d("2026-11-20") }, []);
-    expect(r).toEqual({ ok: true, days: 7 });
+  it("accepts a pause that starts today, with no notice period", () => {
+    const r = validatePauseRequest(TODAY, { startDate: d("2026-11-07"), endDate: d("2026-11-20") }, []);
+    expect(r).toEqual({ ok: true, days: 14 });
   });
 
   it("rejects an end date before the start date", () => {

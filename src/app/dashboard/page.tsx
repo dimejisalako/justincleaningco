@@ -37,7 +37,7 @@ export default async function DashboardPage() {
   );
   const past = bookings.filter((b) => !upcoming.includes(b)).reverse();
   const minVisit = toDateOnly(addDays(today, 1));
-  const minPause = toDateOnly(addDays(today, 7));
+  const minPause = toDateOnly(today);
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">

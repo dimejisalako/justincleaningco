@@ -1,10 +1,10 @@
-import { PAUSE_MAX_DAYS_PER_YEAR, PAUSE_NOTICE_DAYS } from "../../config/site";
+import { PAUSE_MAX_DAYS_PER_YEAR } from "../../config/site";
 import { addDays, endOfYear, inclusiveDays, startOfYear } from "./dates";
 
 /**
  * PAUSE RULES (enforced here, on the server — never trust the browser):
  *  - A plan can be paused for at most 56 days (8 weeks) per calendar year.
- *  - The pause must start at least 7 days after the request date.
+ *  - A pause can start on any day from today. No notice period.
  *  - No fee. The paused slot is released; the plan resumes at the same price.
  *
  * All dates are UTC-midnight Dates (see dates.ts). "endDate" is inclusive.
@@ -54,12 +54,8 @@ export function validatePauseRequest(
     return { ok: false, error: "The end date must be on or after the start date." };
   }
 
-  const earliestStart = addDays(today, PAUSE_NOTICE_DAYS);
-  if (startDate < earliestStart) {
-    return {
-      ok: false,
-      error: `Pauses need ${PAUSE_NOTICE_DAYS} days' notice. The earliest start date is ${earliestStart.toISOString().slice(0, 10)}.`,
-    };
+  if (startDate < today) {
+    return { ok: false, error: "A pause cannot start in the past." };
   }
 
   // Overlapping an existing pause would double-count days.

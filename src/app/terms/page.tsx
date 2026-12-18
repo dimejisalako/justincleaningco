@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BRAND_NAME, BUSINESS_ADDRESS, CANCELLATION_NOTICE_HOURS, CONTACT_EMAIL, PAUSE_MAX_DAYS_PER_YEAR, PAUSE_NOTICE_DAYS } from "../../../config/site";
+import { BRAND_NAME, BUSINESS_ADDRESS, CANCELLATION_NOTICE_HOURS, CONTACT_EMAIL, PAUSE_MAX_DAYS_PER_YEAR } from "../../../config/site";
 
 export const metadata: Metadata = { title: "Terms of Service" };
 
@@ -27,7 +27,7 @@ export default function TermsPage() {
       <h2 className="pt-4 text-xl font-bold">3. Recurring plans and pauses</h2>
       <p>
         Weekly, every-two-weeks and monthly plans may be paused for up to {PAUSE_MAX_DAYS_PER_YEAR} days (8 weeks) per
-        calendar year, with at least {PAUSE_NOTICE_DAYS} days&apos; notice and no pause fee. Paused visits are released.
+        calendar year, starting on any day you choose and with no pause fee. Paused visits are released.
         The plan resumes at the same price when you unpause it.
       </p>
 

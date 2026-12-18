@@ -33,7 +33,7 @@ export function PauseForm({ planId, minDate }: { planId: string; minDate: string
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="planId" value={planId} />
       <p className="text-sm text-navy-600">
-        Up to 8 weeks (56 days) per calendar year. Start at least 7 days from today. No pause fee.
+        Up to 8 weeks (56 days) per calendar year. Pause any time, starting today or later. No pause fee.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField name="startDate" label="Pause starts" type="date" required min={minDate} error={errors?.startDate} />

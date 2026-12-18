@@ -16,7 +16,6 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "info@just
 export const BUSINESS_ADDRESS = "Wildflower Ranch, Justin, Texas";
 
 export const CANCELLATION_NOTICE_HOURS = 24;
-export const PAUSE_NOTICE_DAYS = 7;
 export const PAUSE_MAX_DAYS_PER_YEAR = 56; // 8 weeks per calendar year
 /**
  * SCHEDULING. Cleaners avoid late-night work and finish by 5pm.
