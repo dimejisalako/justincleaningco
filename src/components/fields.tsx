@@ -75,7 +75,7 @@ export function SelectField({
   placeholder,
   ...rest
 }: BaseProps & {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; disabled?: boolean }[];
   placeholder?: string;
 } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "name">) {
   return (
@@ -95,7 +95,7 @@ export function SelectField({
       >
         {placeholder ? <option value="">{placeholder}</option> : null}
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}

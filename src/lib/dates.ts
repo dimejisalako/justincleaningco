@@ -61,9 +61,6 @@ export function formatDateTime(d: Date): string {
   return d.toLocaleString("en-US", { timeZone: BUSINESS_TIMEZONE, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** Start hour (Central time) for each time window. */
-const WINDOW_START_HOUR: Record<string, number> = { morning: 8, afternoon: 12, evening: 16 };
-
 /** Offset in minutes between UTC and the business timezone at a given instant (e.g. -360 for CST). */
 function businessOffsetMinutes(at: Date): number {
   const parts = Object.fromEntries(
@@ -83,13 +80,13 @@ function businessOffsetMinutes(at: Date): number {
   return Math.round((asUtc - at.getTime()) / 60000);
 }
 
-/** The actual instant a visit starts: the window's start hour in Central time on the visit date. */
-export function visitStartInstant(scheduledFor: Date, timeWindow: string): Date {
-  const hour = WINDOW_START_HOUR[timeWindow] ?? 8;
+/** The actual instant a visit starts: its "HH:mm" start in Central time on the visit date. */
+export function visitStartInstant(scheduledFor: Date, startTime: string): Date {
+  const [hour, minute] = startTime.split(":").map(Number);
   const y = scheduledFor.getUTCFullYear();
   const m = scheduledFor.getUTCMonth();
   const day = scheduledFor.getUTCDate();
-  const guess = new Date(Date.UTC(y, m, day, hour));
+  const guess = new Date(Date.UTC(y, m, day, hour, minute || 0));
   // Correct for DST by applying the offset in effect at the guessed instant.
   return new Date(guess.getTime() - businessOffsetMinutes(guess) * 60000);
 }

@@ -10,7 +10,7 @@ import {
 } from "@/app/actions/client";
 import { FormErrorSummary, SelectField, TextField } from "@/components/fields";
 import { SubmitButton } from "@/components/SubmitButton";
-import { TIME_WINDOWS } from "../../config/site";
+import { START_TIMES, formatStartTime } from "@/lib/schedule-rules";
 import type { FormState } from "@/lib/validation";
 
 const idle: FormState = { status: "idle" };
@@ -65,12 +65,13 @@ export function RescheduleForm({ bookingId, minDate }: { bookingId: string; minD
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField name="newDate" label="New date" type="date" required min={minDate} error={errors?.newDate} />
         <SelectField
-          name="timeWindow"
-          label="New time window"
+          name="startTime"
+          label="New start time"
           required
-          placeholder="Choose a window"
-          options={Object.entries(TIME_WINDOWS).map(([value, label]) => ({ value, label }))}
-          error={errors?.timeWindow}
+          placeholder="Choose a start time"
+          options={START_TIMES.map((t) => ({ value: t, label: formatStartTime(t) }))}
+          error={errors?.startTime}
+          hint="Between 8am and 3pm. Deep cleans must start by 12pm."
         />
       </div>
       <Feedback state={state} />

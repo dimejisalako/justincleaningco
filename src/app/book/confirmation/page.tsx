@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatDate, formatMoney } from "@/lib/dates";
-import { TIME_WINDOWS } from "../../../../config/site";
+import { arrivalLine, cleanerLine } from "@/lib/visit-display";
 import { FREQUENCIES, FrequencyKey } from "../../../../config/pricing";
 
 export const metadata: Metadata = { title: "Booking request received" };
@@ -15,7 +15,7 @@ export default async function ConfirmationPage({
 }) {
   const { code } = await searchParams;
   const booking = code
-    ? await db.booking.findUnique({ where: { confirmationCode: code.toUpperCase() } })
+    ? await db.booking.findUnique({ where: { confirmationCode: code.toUpperCase() }, include: { cleaners: { include: { cleaner: true } } } })
     : null;
 
   if (!booking) {
@@ -47,8 +47,12 @@ export default async function ConfirmationPage({
             <dd>{formatDate(booking.scheduledFor)}</dd>
           </div>
           <div>
-            <dt className="font-semibold text-navy">Time window</dt>
-            <dd>{TIME_WINDOWS[booking.timeWindow as keyof typeof TIME_WINDOWS] ?? booking.timeWindow}</dd>
+            <dt className="font-semibold text-navy">Estimated arrival</dt>
+            <dd>{arrivalLine(booking)}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-navy">Your cleaners</dt>
+            <dd>{cleanerLine(booking)}</dd>
           </div>
           <div>
             <dt className="font-semibold text-navy">Address</dt>

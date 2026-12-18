@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ADDONS, FREQUENCIES, SQFT_TIERS } from "../../config/pricing";
-import { TIME_WINDOWS } from "../../config/site";
+import { START_TIMES } from "@/lib/schedule-rules";
 import { PAYMENT_STATUSES } from "./constants";
 
 /** All server-side input validation lives here. The browser sees the same messages. */
@@ -8,7 +8,7 @@ import { PAYMENT_STATUSES } from "./constants";
 const sqftKeys = SQFT_TIERS.map((t) => t.key) as [string, ...string[]];
 const frequencyKeys = Object.keys(FREQUENCIES) as [string, ...string[]];
 const addonKeys = Object.keys(ADDONS) as [string, ...string[]];
-const timeWindowKeys = Object.keys(TIME_WINDOWS) as [string, ...string[]];
+const startTimeKeys = START_TIMES as [string, ...string[]];
 
 export const emailSchema = z
   .string({ required_error: "Enter your email address." })
@@ -62,7 +62,7 @@ export const bookingSchema = z
     deepClean: z.boolean().default(false),
     addons: z.array(z.enum(addonKeys)).default([]),
     scheduledFor: dateOnly,
-    timeWindow: z.enum(timeWindowKeys, { errorMap: () => ({ message: "Choose a time window." }) }),
+    startTime: z.enum(startTimeKeys, { errorMap: () => ({ message: "Choose a start time between 8am and 3pm." }) }),
     accessNotes: z.string().trim().max(500, "Keep access notes to 500 characters.").default(""),
     smsConsent: z.boolean().default(false),
   });
@@ -108,7 +108,7 @@ export const pauseSchema = z
 export const rescheduleSchema = z.object({
   bookingId: z.string().min(1),
   newDate: dateOnly,
-  timeWindow: z.enum(timeWindowKeys, { errorMap: () => ({ message: "Choose a time window." }) }),
+  startTime: z.enum(startTimeKeys, { errorMap: () => ({ message: "Choose a start time between 8am and 3pm." }) }),
 });
 
 export const addressSaveSchema = addressFieldsSchema.and(

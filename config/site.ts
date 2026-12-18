@@ -18,8 +18,15 @@ export const BUSINESS_ADDRESS = "Wildflower Ranch, Justin, Texas";
 export const CANCELLATION_NOTICE_HOURS = 24;
 export const PAUSE_NOTICE_DAYS = 7;
 export const PAUSE_MAX_DAYS_PER_YEAR = 56; // 8 weeks per calendar year
-export const TIME_WINDOWS = {
-  morning: "Morning (8am–12pm)",
-  afternoon: "Afternoon (12pm–4pm)",
-  evening: "Evening (4pm–7pm)",
-} as const;
+/**
+ * SCHEDULING. Cleaners avoid late-night work and finish by 5pm.
+ * Visits start on the hour, Central time.
+ */
+export const EARLIEST_START_HOUR = 8; // 8:00 AM
+export const LATEST_START_HOUR = 15; // 3:00 PM
+export const DEEP_CLEAN_LATEST_START_HOUR = 12; // deep cleans must start by 12:00 PM
+/** Estimated length of each visit. Used to check whether a cleaner is free. */
+export const STANDARD_VISIT_HOURS = 2;
+export const DEEP_CLEAN_VISIT_HOURS = 5;
+/** Every visit is assigned this many cleaners from the active cleaner list. */
+export const CLEANERS_PER_VISIT = 2;

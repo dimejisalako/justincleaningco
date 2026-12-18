@@ -140,7 +140,7 @@ model Booking {
   deepClean         Boolean   @default(false)
   addons            String    @default("[]")
   scheduledFor      DateTime  // date of the visit
-  timeWindow        String    // "morning" | "afternoon" | "evening"
+  startTime         String    @default("08:00") // visit start, "HH:mm" Central time, on the hour
   accessNotes       String    @default("")
   smsConsent        Boolean   @default(false)
   status            String    @default("requested") // requested | confirmed | completed | cancelled | paused
@@ -152,8 +152,31 @@ model Booking {
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
   plan Plan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  cleaners BookingCleaner[]
 
   @@index([userId])
   @@index([scheduledFor])
   @@index([email])
+}
+
+// A cleaner on the team. Admin adds and deactivates cleaners; only active cleaners are assigned.
+model Cleaner {
+  id        String   @id @default(cuid())
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  bookings BookingCleaner[]
+}
+
+// The cleaners assigned to a visit, set when the booking is confirmed.
+model BookingCleaner {
+  bookingId String
+  cleanerId String
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  cleaner Cleaner @relation(fields: [cleanerId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, cleanerId])
+  @@index([cleanerId])
 }

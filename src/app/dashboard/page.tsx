@@ -8,7 +8,8 @@ import { syncRewards, spendSummary } from "@/lib/rewards-sync";
 import { REWARD_THRESHOLD_CENTS } from "@/lib/rewards";
 import { pausedDaysInYear, remainingPauseDays } from "@/lib/pause";
 import { FREQUENCIES, FrequencyKey } from "../../../config/pricing";
-import { PAUSE_MAX_DAYS_PER_YEAR, TIME_WINDOWS } from "../../../config/site";
+import { PAUSE_MAX_DAYS_PER_YEAR } from "../../../config/site";
+import { arrivalLine, cleanerLine } from "@/lib/visit-display";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
     include: { pauses: { orderBy: { startDate: "asc" } } },
     orderBy: { createdAt: "asc" },
   });
-  const bookings = await db.booking.findMany({ where: { userId: user.id }, orderBy: { scheduledFor: "asc" } });
+  const bookings = await db.booking.findMany({ where: { userId: user.id }, orderBy: { scheduledFor: "asc" }, include: { cleaners: { include: { cleaner: true } } } });
   const addresses = await db.address.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
 
   const upcoming = bookings.filter(
@@ -156,8 +157,9 @@ export default async function DashboardPage() {
                   <div>
                     <p className="text-lg font-bold text-navy">{formatDate(b.scheduledFor)}</p>
                     <p className="text-sm text-navy-600">
-                      {TIME_WINDOWS[b.timeWindow as keyof typeof TIME_WINDOWS] ?? b.timeWindow} · {b.addressLine1}, {b.city}
+                      {arrivalLine(b)} · {b.addressLine1}, {b.city}
                     </p>
+                    <p className="text-sm text-navy-600">Cleaners: {cleanerLine(b)}</p>
                   </div>
                   <div className="text-right">
                     <span className="rounded-full bg-navy-50 px-3 py-1 text-sm font-semibold capitalize text-navy">{b.status}</span>

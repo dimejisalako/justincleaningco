@@ -10,7 +10,7 @@ import { formatDate, formatMoney, todayInBusinessZone } from "@/lib/dates";
 import { spendSummary, syncRewards } from "@/lib/rewards-sync";
 import { REWARD_THRESHOLD_CENTS } from "@/lib/rewards";
 import { FREQUENCIES, FrequencyKey } from "../../../../../config/pricing";
-import { TIME_WINDOWS } from "../../../../../config/site";
+import { arrivalLine, cleanerLine } from "@/lib/visit-display";
 
 export const metadata: Metadata = { title: "Admin · Client", robots: { index: false, follow: false } };
 
@@ -23,7 +23,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
     include: {
       addresses: { orderBy: { createdAt: "asc" } },
       plans: { include: { pauses: { orderBy: { startDate: "asc" } } }, orderBy: { createdAt: "asc" } },
-      bookings: { orderBy: { scheduledFor: "desc" } },
+      bookings: { orderBy: { scheduledFor: "desc" }, include: { cleaners: { include: { cleaner: true } } } },
       rewards: { orderBy: { createdAt: "desc" } },
     },
   });
@@ -155,7 +155,8 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                   <tr key={b.id} className="border-b border-navy-100 align-top last:border-0">
                     <td className="px-3 py-3">
                       <p className="font-semibold">{formatDate(b.scheduledFor)}</p>
-                      <p className="text-navy-600">{TIME_WINDOWS[b.timeWindow as keyof typeof TIME_WINDOWS] ?? b.timeWindow}</p>
+                      <p className="text-navy-600">{arrivalLine(b)}</p>
+                      <p className="text-navy-600">Cleaners: {cleanerLine(b)}</p>
                       <p className="font-mono text-xs">{b.confirmationCode}</p>
                     </td>
                     <td className="px-3 py-3">

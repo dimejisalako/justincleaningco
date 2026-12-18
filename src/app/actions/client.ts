@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseDateOnly, todayInBusinessZone, visitStartInstant, addDays, formatDate } from "@/lib/dates";
+import { startAllowed } from "@/lib/schedule-rules";
+import { assignCleaners } from "@/lib/scheduling";
 import { syncPlanStatus } from "@/lib/bookings";
 import { checkServiceArea } from "@/lib/service-area-check";
 import { endDateOnResume, validatePauseRequest } from "@/lib/pause";
@@ -116,7 +118,7 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
   const parsed = rescheduleSchema.safeParse({
     bookingId: formString(formData, "bookingId"),
     newDate: formString(formData, "newDate"),
-    timeWindow: formString(formData, "timeWindow"),
+    startTime: formString(formData, "startTime"),
   });
   if (!parsed.success) return err("Please check the new date and time.", fieldErrorsFrom(parsed.error));
 
@@ -126,7 +128,7 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
   }
 
   const now = new Date();
-  if (visitStartInstant(booking.scheduledFor, booking.timeWindow).getTime() - now.getTime() < NOTICE_MS) {
+  if (visitStartInstant(booking.scheduledFor, booking.startTime).getTime() - now.getTime() < NOTICE_MS) {
     return err(`Changes need ${CANCELLATION_NOTICE_HOURS} hours' notice. For a visit this soon, message us on WhatsApp.`);
   }
 
@@ -135,9 +137,30 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
     return err("Choose a date from tomorrow onward.", { newDate: "Choose a date from tomorrow onward." });
   }
 
+  if (!startAllowed(parsed.data.startTime, booking.deepClean)) {
+    return err("Deep cleans must start by 12pm.", { startTime: "Deep cleans must start by 12pm. Choose an earlier start time." });
+  }
+
+  // Re-match cleaners for the new slot. The booking's current slot does not block itself.
+  const cleaners = await assignCleaners({
+    date: newDate,
+    startTime: parsed.data.startTime,
+    deepClean: booking.deepClean,
+    excludeBookingId: booking.id,
+  });
+  if (!cleaners) {
+    return err("No two cleaners are free at that time. Please choose another start time or date.", {
+      startTime: "No two cleaners are free at that time.",
+    });
+  }
+
   await db.booking.update({
     where: { id: booking.id },
-    data: { scheduledFor: newDate, timeWindow: parsed.data.timeWindow },
+    data: {
+      scheduledFor: newDate,
+      startTime: parsed.data.startTime,
+      cleaners: { deleteMany: {}, create: cleaners.map((c) => ({ cleanerId: c.id })) },
+    },
   });
   revalidatePath("/dashboard");
   revalidatePath("/dimeji");
@@ -152,7 +175,7 @@ export async function cancelVisitAction(_prev: FormState, formData: FormData): P
     return err("This visit can't be cancelled.");
   }
 
-  if (visitStartInstant(booking.scheduledFor, booking.timeWindow).getTime() - Date.now() < NOTICE_MS) {
+  if (visitStartInstant(booking.scheduledFor, booking.startTime).getTime() - Date.now() < NOTICE_MS) {
     return err(`Cancellations need ${CANCELLATION_NOTICE_HOURS} hours' notice. For a visit this soon, message us on WhatsApp.`);
   }
 

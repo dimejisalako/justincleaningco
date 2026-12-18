@@ -24,12 +24,19 @@ function code(n: number): string {
 async function main() {
   // Clear in dependency order.
   await db.booking.deleteMany();
+  await db.bookingCleaner.deleteMany();
+  await db.cleaner.deleteMany();
   await db.pause.deleteMany();
   await db.plan.deleteMany();
   await db.address.deleteMany();
   await db.session.deleteMany();
   await db.passwordResetToken.deleteMany();
   await db.user.deleteMany();
+
+  // The two cleaners on the team to start with. Admin can add more.
+  const dana = await db.cleaner.create({ data: { name: "Dana L." } });
+  const evette = await db.cleaner.create({ data: { name: "Evette B." } });
+  const team = [{ cleanerId: dana.id }, { cleanerId: evette.id }];
 
   const today = todayInBusinessZone();
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
@@ -46,7 +53,7 @@ async function main() {
     frequency: FrequencyKey;
     deepClean: boolean;
     addons: AddonKey[];
-    timeWindow: string;
+    startTime: string;
   };
 
   // ZIPs from config/service-area.ts (76247 = Justin, 76226 = Northlake, 76092 = Southlake).
@@ -62,7 +69,7 @@ async function main() {
       frequency: "weekly",
       deepClean: false,
       addons: ["inside_fridge"],
-      timeWindow: "morning",
+      startTime: "09:00",
     },
     {
       name: "Carlos Mendez",
@@ -75,7 +82,7 @@ async function main() {
       frequency: "every_two_weeks",
       deepClean: false,
       addons: [],
-      timeWindow: "afternoon",
+      startTime: "13:00",
     },
     {
       name: "Priya Shah",
@@ -88,7 +95,7 @@ async function main() {
       frequency: "monthly",
       deepClean: true,
       addons: ["inside_oven", "interior_windows"],
-      timeWindow: "evening",
+      startTime: "08:00",
     },
   ];
 
@@ -132,7 +139,8 @@ async function main() {
       frequency: s.frequency,
       deepClean: s.deepClean,
       addons: JSON.stringify(s.addons),
-      timeWindow: s.timeWindow,
+      startTime: s.startTime,
+      cleaners: { create: team },
       accessNotes: s.email.startsWith("priya") ? "Gate code 4411. Dog named Biscuit (friendly)." : "",
       smsConsent: true,
       isCustomQuote: false,

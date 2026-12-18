@@ -67,3 +67,22 @@ export async function voidRewardAction(formData: FormData): Promise<void> {
   await db.reward.updateMany({ where: { id: rewardId, status: "available" }, data: { status: "void" } });
   revalidatePath(`/dimeji/users/${userId}`);
 }
+
+/** Owner adds a cleaner to the list. Only active cleaners are matched to visits. */
+export async function addCleanerAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/dimeji");
+  const name = formString(formData, "name").trim().slice(0, 60);
+  if (name.length < 2) return;
+  await db.cleaner.create({ data: { name } });
+  revalidatePath("/dimeji/cleaners");
+}
+
+/** Owner turns a cleaner on or off. Visits already assigned keep their cleaners. */
+export async function toggleCleanerAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/dimeji");
+  const cleanerId = formString(formData, "cleanerId");
+  const cleaner = await db.cleaner.findUnique({ where: { id: cleanerId }, select: { active: true } });
+  if (!cleaner) return;
+  await db.cleaner.update({ where: { id: cleanerId }, data: { active: !cleaner.active } });
+  revalidatePath("/dimeji/cleaners");
+}

@@ -10,7 +10,8 @@ Mobile-first website for a residential cleaning company serving Justin, Northlak
 - **Book a cleaning:** guest booking (no account), address checked against the service area, price shown before submit, confirmation page and confirmation email.
 - **Client accounts:** register, log in, log out, forgot and reset password. Dashboard shows upcoming and past visits with amounts, plan details, pause and resume, reschedule and cancel, and saved addresses.
 - **Pause rules (enforced on the server):** up to 56 days (8 weeks) per calendar year, 7 days' notice, no fee, paused visits released, resumes at the same price.
-- **Admin:** password-protected `/dimeji` listing today's and upcoming bookings. Confirm, mark complete, cancel, and record payment status.
+- **Admin:** password-protected `/dimeji` listing today's and upcoming bookings, with each visit's arrival time and cleaners. Confirm, mark complete, cancel, and record payment status. `/dimeji/cleaners` adds and deactivates cleaners.
+- **Cleaners and arrival times:** each confirmed booking is matched with two active cleaners who are free at the chosen start time. The customer sees the estimated arrival time and the cleaners' names.
 - **WhatsApp:** floating click-to-chat button on every page. The prefilled message names the page. No Business API.
 - **Legal:** Privacy Policy and Terms of Service, both marked "REVIEW WITH LEGAL".
 - **Quality:** Zod validation, rate limits on login, registration, booking and admin login, bcrypt password hashing, pricing and pause unit tests, and a seed script with 3 sample clients.
@@ -49,7 +50,7 @@ Covers the pricing function (`src/lib/pricing.test.ts`) and the pause limit and 
 | --- | --- |
 | Square-footage tiers, base prices, frequency discounts, deep clean multiplier, add-on prices | `config/pricing.ts` |
 | Cities, ZIP codes we accept, and the 5-mile radius | `config/service-area.ts` |
-| Brand name, business address, pause and cancellation rules, time windows | `config/site.ts` |
+| Brand name, business address, pause and cancellation rules, start-time hours, visit lengths, cleaners per visit | `config/site.ts` |
 | Phone number, contact email, admin password, email settings | `.env` (see `.env.example`) |
 
 No prices are hard-coded in components.
@@ -72,7 +73,9 @@ No prices are hard-coded in components.
 - **Price per visit:** base price for the home-size tier. Deep clean is 1.5× the base. The frequency discount (10% every two weeks, 15% weekly) applies to the cleaned price. Add-ons are added at their fixed prices and are not discounted. Selecting deep clean includes every add-on at no extra charge, so the add-ons are ticked and greyed out. Homes over 3,500 sq ft get a custom quote and are not auto-priced.
 - **Service area:** a listed ZIP is accepted. Any other address is accepted if it is within 5 miles of a listed ZIP's centre point. That check sends the address to the US Census Bureau's geocoder, so mention it in the privacy policy.
 - **Pauses:** at most 56 days per calendar year, counted per year when a pause crosses New Year. Start at least 7 days from today. Overlapping pauses are rejected. Visits in the window are set to `paused` and are not charged. Resuming early keeps the days already used and returns released visits still ahead to `requested`, so the owner re-confirms them.
-- **Cancel or reschedule:** 24 hours' notice before the start of the visit's time window (Central time).
+- **Start times:** visits start on the hour between 8am and 3pm (Central time). Deep cleans must start by 12pm. Standard visits are assumed to take 2 hours and deep cleans 5 hours, so a visit that starts at 3pm should finish by 5pm.
+- **Cleaner matching:** when a booking is submitted, two active cleaners are assigned who have no overlapping visit. If fewer than two are free at that time, the customer is asked to pick another start time or date. Reschedules are re-matched the same way.
+- **Cancel or reschedule:** 24 hours' notice before the visit's start time (Central time).
 - **Confirmation:** bookings start as `requested`. The owner confirms them in `/dimeji`.
 
 ## Deploy (Vercel)

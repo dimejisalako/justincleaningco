@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { ADDONS, AddonKey, FREQUENCIES, FrequencyKey, SQFT_TIERS, SqftTierKey } from "../../config/pricing";
 import { SERVICE_CITIES, SERVICE_RADIUS_MILES } from "../../config/service-area";
-import { TIME_WINDOWS } from "../../config/site";
+import { START_TIMES, formatStartTime, startAllowed } from "@/lib/schedule-rules";
 import { createBookingAction } from "@/app/actions/booking";
 import { calculatePrice } from "@/lib/pricing";
 import { CheckboxField, FormErrorSummary, SelectField, TextAreaField, TextField } from "@/components/fields";
@@ -188,13 +188,18 @@ export function BookingForm({
               hint="Tomorrow or later."
             />
             <SelectField
-              name="timeWindow"
-              label="Time window"
+              name="startTime"
+              label="Preferred start time"
               required
-              placeholder="Choose a window"
-              defaultValue={v.timeWindow ?? ""}
-              options={Object.entries(TIME_WINDOWS).map(([value, label]) => ({ value, label }))}
-              error={errors?.timeWindow}
+              placeholder="Choose a start time"
+              defaultValue={v.startTime ?? ""}
+              options={START_TIMES.map((t) => ({
+                value: t,
+                label: formatStartTime(t),
+                disabled: deepClean && !startAllowed(t, true),
+              }))}
+              error={errors?.startTime}
+              hint={deepClean ? "Deep cleans must start by 12pm." : "Between 8am and 3pm. Your cleaners arrive at this time."}
             />
           </div>
           <CheckboxField

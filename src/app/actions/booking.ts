@@ -16,10 +16,12 @@ import {
   formList,
   formString,
 } from "@/lib/validation";
-import { BRAND_NAME, TIME_WINDOWS } from "../../../config/site";
+import { BRAND_NAME } from "../../../config/site";
 import { ADDONS, FrequencyKey, SqftTierKey, AddonKey } from "../../../config/pricing";
 import { checkServiceArea } from "@/lib/service-area-check";
 import { formatMoney, formatDate } from "@/lib/dates";
+import { formatStartTime, startAllowed } from "@/lib/schedule-rules";
+import { assignCleaners } from "@/lib/scheduling";
 
 /**
  * Public booking. No account needed.
@@ -44,7 +46,7 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
     deepClean: formBool(formData, "deepClean"),
     addons: formList(formData, "addons"),
     scheduledFor: formString(formData, "scheduledFor"),
-    timeWindow: formString(formData, "timeWindow"),
+    startTime: formString(formData, "startTime"),
     accessNotes: formString(formData, "accessNotes"),
     smsConsent: formBool(formData, "smsConsent"),
   };
@@ -78,6 +80,16 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
   const earliest = addDays(todayInBusinessZone(), 1);
   if (!visitDate || visitDate < earliest) {
     return { status: "error", errors: { scheduledFor: "Choose a date from tomorrow onward." }, values, message: "Please check the highlighted fields." };
+  }
+
+  // Deep cleans must start by 12pm. The free deep clean reward counts as a deep clean.
+  if (!startAllowed(b.startTime, deepApplied)) {
+    return {
+      status: "error",
+      errors: { startTime: "Deep cleans must start by 12pm. Choose an earlier start time." },
+      values,
+      message: "Please check the highlighted fields.",
+    };
   }
 
   const price = calculatePrice({
@@ -119,6 +131,17 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
     }
   }
 
+  // Match the visit with two cleaners who are free at that time.
+  const cleaners = await assignCleaners({ date: visitDate, startTime: b.startTime, deepClean: deepApplied });
+  if (!cleaners) {
+    return {
+      status: "error",
+      errors: { startTime: "No two cleaners are free at that time. Please choose another start time or date." },
+      values,
+      message: "Please check the highlighted fields.",
+    };
+  }
+
   const booking = await db.booking.create({
     data: {
       confirmationCode,
@@ -134,7 +157,8 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       deepClean: deepApplied,
       addons: JSON.stringify(addonsApplied),
       scheduledFor: visitDate,
-      timeWindow: b.timeWindow,
+      startTime: b.startTime,
+      cleaners: { create: cleaners.map((c) => ({ cleanerId: c.id })) },
       accessNotes: b.accessNotes,
       smsConsent: b.smsConsent,
       status: "requested",
@@ -183,7 +207,8 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       "",
       `Thanks for booking with ${BRAND_NAME}. We've received your request:`,
       `Date: ${formatDate(visitDate)}`,
-      `Time: ${TIME_WINDOWS[b.timeWindow as keyof typeof TIME_WINDOWS]}`,
+      `Estimated arrival: ${formatStartTime(b.startTime)}`,
+      `Your cleaners: ${cleaners.map((c) => c.name).join(" and ")}`,
       `Address: ${b.line1}, ${b.city}, TX ${b.zip}`,
       priceLine,
       "",

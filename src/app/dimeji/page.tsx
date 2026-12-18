@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import type { Booking } from "@prisma/client";
+import type { Booking, BookingCleaner, Cleaner } from "@prisma/client";
 import { AdminLoginForm } from "@/components/AdminLoginForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { formatDate, formatMoney, todayInBusinessZone } from "@/lib/dates";
 import { FREQUENCIES, FrequencyKey } from "../../../config/pricing";
-import { TIME_WINDOWS } from "../../../config/site";
+import { arrivalLine, cleanerLine } from "@/lib/visit-display";
 import { updateBookingAction } from "./actions";
 import { AdminNav } from "@/components/admin-ui";
 
@@ -28,8 +28,9 @@ export default async function AdminPage() {
   const today = todayInBusinessZone();
   const bookings = await db.booking.findMany({
     where: { scheduledFor: { gte: today } },
-    orderBy: [{ scheduledFor: "asc" }, { timeWindow: "asc" }],
+    orderBy: [{ scheduledFor: "asc" }, { startTime: "asc" }],
     take: 300,
+    include: { cleaners: { include: { cleaner: true } } },
   });
   const todays = bookings.filter((b) => b.scheduledFor.getTime() === today.getTime());
   const upcoming = bookings.filter((b) => b.scheduledFor.getTime() !== today.getTime());
@@ -47,7 +48,7 @@ export default async function AdminPage() {
   );
 }
 
-type Row = Booking;
+type Row = Booking & { cleaners: (BookingCleaner & { cleaner: Cleaner })[] };
 
 function BookingTable({ title, rows, empty }: { title: string; rows: Row[]; empty: string }) {
   return (
@@ -73,7 +74,8 @@ function BookingTable({ title, rows, empty }: { title: string; rows: Row[]; empt
                 <tr key={b.id} className="border-b border-navy-100 align-top last:border-0">
                   <td className="px-3 py-3">
                     <p className="font-semibold">{formatDate(b.scheduledFor)}</p>
-                    <p className="text-navy-600">{TIME_WINDOWS[b.timeWindow as keyof typeof TIME_WINDOWS] ?? b.timeWindow}</p>
+                    <p className="text-navy-600">{arrivalLine(b)}</p>
+                    <p className="text-navy-600">Cleaners: {cleanerLine(b)}</p>
                     <p className="text-navy-600">{FREQUENCIES[b.frequency as FrequencyKey]?.label ?? b.frequency}</p>
                     <p className="font-mono text-xs">{b.confirmationCode}</p>
                   </td>
