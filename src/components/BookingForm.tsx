@@ -224,6 +224,11 @@ export function BookingForm({
         ) : (
           <PriceBox result={preview} frequencyLabel={FREQUENCIES[frequency].label} perVisitLabel={frequency !== "one_time"} />
         )}
+        {!useReward && frequency !== "one_time" && preview.kind === "priced" ? (
+          <p className="mt-2 text-sm text-navy-600">
+            New client? Your first visit is half off when you book a recurring plan. Returning clients pay the price shown.
+          </p>
+        ) : null}
         <div className="hidden lg:block">
           <SubmitButton pendingText="Sending your request…" className="btn-primary w-full">
             Request booking

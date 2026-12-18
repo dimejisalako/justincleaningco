@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { FIRST_VISIT_OFFER_DISCOUNT, LABOR_COST_CEILING_CENTS, SQFT_TIERS } from "../../config/pricing";
-import { calculatePrice } from "./pricing";
+import { applyFirstVisitOffer, calculatePrice } from "./pricing";
+
+describe("applyFirstVisitOffer", () => {
+  it("takes half off the visit total", () => {
+    expect(applyFirstVisitOffer(27200)).toEqual({ discountCents: 13600, totalCents: 13600 });
+  });
+
+  it("rounds the half to the nearest cent", () => {
+    expect(applyFirstVisitOffer(30501)).toEqual({ discountCents: 15251, totalCents: 15250 });
+  });
+});
 
 describe("calculatePrice", () => {
   it("prices a one-time clean at the tier base price", () => {

@@ -2,6 +2,7 @@ import {
   ADDONS,
   AddonKey,
   DEEP_CLEAN_MULTIPLIER,
+  FIRST_VISIT_OFFER_DISCOUNT,
   FREQUENCIES,
   FrequencyKey,
   SQFT_TIERS,
@@ -68,4 +69,13 @@ export function calculatePrice(input: PriceInput): PriceResult {
     addonsCents,
     totalCents: cleanCents - discountCents + addonsCents,
   };
+}
+
+/**
+ * First-visit offer: half off the first visit of a recurring plan for a new client.
+ * Applied to the whole visit total (clean and add-ons), rounded to the nearest cent.
+ */
+export function applyFirstVisitOffer(totalCents: number): { discountCents: number; totalCents: number } {
+  const discountCents = Math.round(totalCents * FIRST_VISIT_OFFER_DISCOUNT);
+  return { discountCents, totalCents: totalCents - discountCents };
 }

@@ -146,6 +146,7 @@ model Booking {
   status            String    @default("requested") // requested | confirmed | completed | cancelled | paused
   priceCents        Int       // amount for this visit (0 for custom quotes until priced)
   isCustomQuote     Boolean   @default(false)
+  firstVisitOffer   Boolean   @default(false) // true when the new-client half-off applied to this visit
   paymentStatus     String    @default("unpaid") // unpaid | invoiced | paid (no payment integration in v1)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt

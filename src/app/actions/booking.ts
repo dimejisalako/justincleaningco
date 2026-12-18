@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { addDays, parseDateOnly, todayInBusinessZone } from "@/lib/dates";
 import { isRecurring, newConfirmationCode } from "@/lib/bookings";
 import { notifyBusiness, sendEmail } from "@/lib/email";
-import { calculatePrice } from "@/lib/pricing";
+import { applyFirstVisitOffer, calculatePrice } from "@/lib/pricing";
 import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   bookingSchema,
@@ -133,6 +133,21 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
     }
   }
 
+  // First-visit offer: a new client who books a recurring plan gets half off this visit.
+  // "New" means no earlier booking, cancelled ones excluded, with the same email or phone.
+  let offer: { discountCents: number; totalCents: number } | null = null;
+  if (!reward && !isCustomQuote && isRecurring(b.frequency)) {
+    const earlier = await db.booking.findFirst({
+      where: {
+        status: { not: "cancelled" },
+        OR: [{ email: { equals: b.email, mode: "insensitive" } }, { phone: b.phone }],
+      },
+      select: { id: true },
+    });
+    if (!earlier) offer = applyFirstVisitOffer(priceCents);
+  }
+  const chargedCents = reward ? 0 : offer ? offer.totalCents : priceCents;
+
   // Match the visit with two cleaners who are free at that time.
   const cleaners = await assignCleaners({ date: visitDate, startTime: b.startTime, deepClean: deepApplied });
   if (!cleaners) {
@@ -164,9 +179,10 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       accessNotes: b.accessNotes,
       smsConsent: b.smsConsent,
       status: "requested",
-      priceCents: reward ? 0 : priceCents,
+      priceCents: chargedCents,
       isCustomQuote,
       isRewardVisit: !!reward,
+      firstVisitOffer: !!offer,
     },
   });
 
@@ -199,7 +215,9 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
     ? "This is your free deep clean, earned as a reward. There is no charge for this visit."
     : isCustomQuote
       ? "Custom quote: we'll contact you with a price."
-      : `Price for this visit: ${formatMoney(priceCents)} (payable after the visit by invoice or payment link).`;
+      : offer
+        ? `First-visit offer applied: half off. Price for this visit: ${formatMoney(chargedCents)} (was ${formatMoney(priceCents)}). Payable after the visit by invoice or payment link.`
+        : `Price for this visit: ${formatMoney(priceCents)} (payable after the visit by invoice or payment link).`;
 
   await sendEmail({
     to: b.email,
@@ -232,7 +250,7 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       `Estimated arrival: ${formatStartTime(b.startTime)}`,
       `Cleaners: ${cleaners.map((c) => c.name).join(" and ")}`,
       `Service: ${b.sqftTier}, ${b.frequency}${deepApplied ? ", deep clean" : ""}${useReward ? " (free deep clean reward)" : ""}`,
-      `Price: ${isCustomQuote ? "custom quote" : formatMoney(reward ? 0 : priceCents)}`,
+      `Price: ${isCustomQuote ? "custom quote" : formatMoney(chargedCents)}${offer ? " (first-visit offer, half off)" : ""}`,
       b.accessNotes ? `Access notes: ${b.accessNotes}` : "",
       "",
       `Review in the admin area: ${SITE_URL}/dimeji`,
