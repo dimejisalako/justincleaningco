@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate, formatMoney, todayInBusinessZone } from "@/lib/dates";
 import { FREQUENCIES, FrequencyKey } from "../../../config/pricing";
 import { arrivalLine, cleanerLine } from "@/lib/visit-display";
+import { AssignCleanersForm } from "@/components/assign-cleaners-form";
 import { updateBookingAction } from "./actions";
 import { AdminNav } from "@/components/admin-ui";
 
@@ -32,6 +33,11 @@ export default async function AdminPage() {
     take: 300,
     include: { cleaners: { include: { cleaner: true } } },
   });
+  const activeCleaners = await db.cleaner.findMany({
+    where: { active: true },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true },
+  });
   const todays = bookings.filter((b) => b.scheduledFor.getTime() === today.getTime());
   const upcoming = bookings.filter((b) => b.scheduledFor.getTime() !== today.getTime());
 
@@ -42,15 +48,25 @@ export default async function AdminPage() {
         <AdminNav current="bookings" />
       </div>
 
-      <BookingTable title={`Today (${formatDate(today)})`} rows={todays} empty="No visits today." />
-      <BookingTable title="Upcoming" rows={upcoming} empty="No upcoming visits." />
+      <BookingTable title={`Today (${formatDate(today)})`} rows={todays} empty="No visits today." cleaners={activeCleaners} />
+      <BookingTable title="Upcoming" rows={upcoming} empty="No upcoming visits." cleaners={activeCleaners} />
     </div>
   );
 }
 
 type Row = Booking & { cleaners: (BookingCleaner & { cleaner: Cleaner })[] };
 
-function BookingTable({ title, rows, empty }: { title: string; rows: Row[]; empty: string }) {
+function BookingTable({
+  title,
+  rows,
+  empty,
+  cleaners,
+}: {
+  title: string;
+  rows: Row[];
+  empty: string;
+  cleaners: { id: string; name: string }[];
+}) {
   return (
     <section className="space-y-3">
       <h2 className="text-xl font-bold text-navy">{title}</h2>
@@ -76,6 +92,13 @@ function BookingTable({ title, rows, empty }: { title: string; rows: Row[]; empt
                     <p className="font-semibold">{formatDate(b.scheduledFor)}</p>
                     <p className="text-navy-600">{arrivalLine(b)}</p>
                     <p className="text-navy-600">Cleaners: {cleanerLine(b)}</p>
+                    {["requested", "confirmed"].includes(b.status) ? (
+                      <AssignCleanersForm
+                        bookingId={b.id}
+                        cleaners={cleaners}
+                        currentIds={b.cleaners.map((c) => c.cleanerId)}
+                      />
+                    ) : null}
                     <p className="text-navy-600">{FREQUENCIES[b.frequency as FrequencyKey]?.label ?? b.frequency}</p>
                     <p className="font-mono text-xs">{b.confirmationCode}</p>
                   </td>

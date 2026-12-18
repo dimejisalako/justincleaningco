@@ -46,9 +46,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
 
             <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
-              <Link href="/#how-it-works" className="hover:text-teal-600">How it works</Link>
-              <Link href="/#pricing" className="hover:text-teal-600">Pricing</Link>
-              <Link href="/#service-area" className="hover:text-teal-600">Service area</Link>
+              <Link href="/?site=1#how-it-works" className="hover:text-teal-600">How it works</Link>
+              <Link href="/?site=1#pricing" className="hover:text-teal-600">Pricing</Link>
+              <Link href="/?site=1#service-area" className="hover:text-teal-600">Service area</Link>
               {user ? (
                 <>
                   <Link href="/dashboard" className="hover:text-teal-600">My account</Link>

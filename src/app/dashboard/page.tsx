@@ -10,6 +10,7 @@ import { pausedDaysInYear, remainingPauseDays } from "@/lib/pause";
 import { FREQUENCIES, FrequencyKey } from "../../../config/pricing";
 import { PAUSE_MAX_DAYS_PER_YEAR } from "../../../config/site";
 import { arrivalLine, cleanerLine } from "@/lib/visit-display";
+import { CleanerCards } from "@/components/cleaner-cards";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -160,6 +161,9 @@ export default async function DashboardPage() {
                       {arrivalLine(b)} · {b.addressLine1}, {b.city}
                     </p>
                     <p className="text-sm text-navy-600">Cleaners: {cleanerLine(b)}</p>
+                    <div className="mt-2">
+                      <CleanerCards cleaners={b.cleaners.map((c) => c.cleaner)} />
+                    </div>
                   </div>
                   <div className="text-right">
                     <span className="rounded-full bg-navy-50 px-3 py-1 text-sm font-semibold capitalize text-navy">{b.status}</span>

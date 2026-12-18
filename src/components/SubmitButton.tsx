@@ -10,14 +10,17 @@ export function SubmitButton({
   children,
   pendingText = "Please wait…",
   className = "btn-primary w-full",
+  disabled = false,
 }: {
   children: React.ReactNode;
   pendingText?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
+  const blocked = pending || disabled;
   return (
-    <button type="submit" className={className} disabled={pending} aria-disabled={pending}>
+    <button type="submit" className={className} disabled={blocked} aria-disabled={blocked}>
       {pending ? pendingText : children}
     </button>
   );

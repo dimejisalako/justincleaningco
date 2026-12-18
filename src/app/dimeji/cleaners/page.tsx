@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminNav } from "@/components/admin-ui";
 import { TextField } from "@/components/fields";
-import { addCleanerAction, toggleCleanerAction } from "@/app/dimeji/actions";
+import { addCleanerAction, toggleCleanerAction, updateCleanerPhotoAction } from "@/app/dimeji/actions";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 
@@ -19,14 +19,18 @@ export default async function AdminCleanersPage() {
       <AdminNav current="cleaners" />
 
       <p className="text-navy-600">
-        Each visit is matched with two active cleaners who are free at the chosen time.
+        You assign two active cleaners to each visit from the Bookings page. Only cleaners who are free at that time are offered.
         {activeCount < 2 ? " You need at least two active cleaners before bookings can be confirmed." : ""}
       </p>
 
       <section className="card space-y-4">
         <h2 className="text-xl font-bold text-navy">Add a cleaner</h2>
-        <form action={addCleanerAction} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <p className="text-sm text-navy-600">
+          Photos help clients recognise their cleaners. Paste a link to a photo that starts with https://.
+        </p>
+        <form action={addCleanerAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <TextField name="name" label="Name (for example, Dana L.)" maxLength={60} required />
+          <TextField name="photoUrl" label="Photo link (optional)" maxLength={500} />
           <button type="submit" className="btn-teal min-h-[44px]">Add cleaner</button>
         </form>
       </section>
@@ -43,12 +47,29 @@ export default async function AdminCleanersPage() {
                   <p className="font-semibold text-navy">{c.name}</p>
                   <p className="text-sm text-navy-600">{c.active ? "Active: can be matched to visits" : "Inactive: not matched to new visits"}</p>
                 </div>
-                <form action={toggleCleanerAction}>
-                  <input type="hidden" name="cleanerId" value={c.id} />
-                  <button type="submit" className="btn-secondary min-h-[40px] px-4 py-2 text-sm">
-                    {c.active ? "Deactivate" : "Reactivate"}
-                  </button>
-                </form>
+                <div className="flex flex-wrap items-end gap-2">
+                  <form action={updateCleanerPhotoAction} className="flex items-end gap-2">
+                    <input type="hidden" name="cleanerId" value={c.id} />
+                    <label className="text-sm">
+                      <span className="block text-navy-600">Photo link</span>
+                      <input
+                        name="photoUrl"
+                        type="url"
+                        defaultValue={c.photoUrl ?? ""}
+                        maxLength={500}
+                        placeholder="https://…"
+                        className="input mt-1"
+                      />
+                    </label>
+                    <button type="submit" className="btn-secondary min-h-[40px] px-4 py-2 text-sm">Save photo</button>
+                  </form>
+                  <form action={toggleCleanerAction}>
+                    <input type="hidden" name="cleanerId" value={c.id} />
+                    <button type="submit" className="btn-secondary min-h-[40px] px-4 py-2 text-sm">
+                      {c.active ? "Deactivate" : "Reactivate"}
+                    </button>
+                  </form>
+                </div>
               </li>
             ))}
           </ul>

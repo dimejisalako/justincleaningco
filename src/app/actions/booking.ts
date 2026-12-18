@@ -23,7 +23,7 @@ import { formatMoney, formatDate } from "@/lib/dates";
 import { formatStartTime, startAllowed } from "@/lib/schedule-rules";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-import { assignCleaners } from "@/lib/scheduling";
+import { isDayFull } from "@/lib/scheduling";
 
 /**
  * Public booking. No account needed.
@@ -148,12 +148,15 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
   }
   const chargedCents = reward ? 0 : offer ? offer.totalCents : priceCents;
 
-  // Match the visit with two cleaners who are free at that time.
-  const cleaners = await assignCleaners({ date: visitDate, startTime: b.startTime, deepClean: deepApplied });
-  if (!cleaners) {
+  // Daily capacity: once a day has its standard or deep clean limit, it is not offered for that type.
+  if (await isDayFull(visitDate, deepApplied)) {
     return {
       status: "error",
-      errors: { startTime: "No two cleaners are free at that time. Please choose another start time or date." },
+      errors: {
+        scheduledFor: deepApplied
+          ? "That day is fully booked for deep cleans. Choose another date."
+          : "That day is fully booked. Choose another date.",
+      },
       values,
       message: "Please check the highlighted fields.",
     };
@@ -175,7 +178,6 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       addons: JSON.stringify(addonsApplied),
       scheduledFor: visitDate,
       startTime: b.startTime,
-      cleaners: { create: cleaners.map((c) => ({ cleanerId: c.id })) },
       accessNotes: b.accessNotes,
       smsConsent: b.smsConsent,
       status: "requested",
@@ -228,7 +230,7 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       `Thanks for booking with ${BRAND_NAME}. We've received your request:`,
       `Date: ${formatDate(visitDate)}`,
       `Estimated arrival: ${formatStartTime(b.startTime)}`,
-      `Your cleaners: ${cleaners.map((c) => c.name).join(" and ")}`,
+      "We'll confirm your cleaners by email once the visit is scheduled.",
       `Address: ${b.line1}, ${b.city}, TX ${b.zip}`,
       priceLine,
       "",
@@ -248,7 +250,7 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
       `Address: ${b.line1}, ${b.city}, TX ${b.zip}`,
       `Date: ${formatDate(visitDate)}`,
       `Estimated arrival: ${formatStartTime(b.startTime)}`,
-      `Cleaners: ${cleaners.map((c) => c.name).join(" and ")}`,
+      "Cleaners: not assigned yet (assign in admin)",
       `Service: ${b.sqftTier}, ${b.frequency}${deepApplied ? ", deep clean" : ""}${useReward ? " (free deep clean reward)" : ""}`,
       `Price: ${isCustomQuote ? "custom quote" : formatMoney(chargedCents)}${offer ? " (first-visit offer, half off)" : ""}`,
       b.accessNotes ? `Access notes: ${b.accessNotes}` : "",

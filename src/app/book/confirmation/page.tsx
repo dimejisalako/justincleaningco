@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatDate, formatMoney } from "@/lib/dates";
 import { arrivalLine, cleanerLine } from "@/lib/visit-display";
+import { CleanerCards } from "@/components/cleaner-cards";
 import { FREQUENCIES, FrequencyKey } from "../../../../config/pricing";
 
 export const metadata: Metadata = { title: "Booking request received" };
@@ -52,7 +53,12 @@ export default async function ConfirmationPage({
           </div>
           <div>
             <dt className="font-semibold text-navy">Your cleaners</dt>
-            <dd>{cleanerLine(booking)}</dd>
+            <dd>
+              {cleanerLine(booking)}
+              <div className="mt-2">
+                <CleanerCards cleaners={booking.cleaners.map((c) => c.cleaner)} />
+              </div>
+            </dd>
           </div>
           <div>
             <dt className="font-semibold text-navy">Address</dt>

@@ -33,12 +33,17 @@ export function BookingForm({
   minDate,
   maxDate,
   freeDeepCleans = 0,
+  fullStandardDates = [],
+  fullDeepDates = [],
 }: {
   defaults: BookingDefaults;
   minDate: string;
   maxDate: string;
   /** Free deep clean rewards the signed-in client can use (0 for guests). */
   freeDeepCleans?: number;
+  /** Dates (YYYY-MM-DD) with no standard or deep clean capacity left. */
+  fullStandardDates?: string[];
+  fullDeepDates?: string[];
 }) {
   const [useReward, setUseReward] = useState(false);
   const [state, formAction] = useActionState(createBookingAction, initialState);
@@ -52,6 +57,8 @@ export function BookingForm({
     (defaults.frequency && defaults.frequency in FREQUENCIES ? defaults.frequency : "one_time") as FrequencyKey,
   );
   const [deepClean, setDeepClean] = useState(!!defaults.deep);
+  const [visitDate, setVisitDate] = useState(v.scheduledFor ?? "");
+  const dayFull = !!visitDate && (deepClean ? fullDeepDates : fullStandardDates).includes(visitDate);
   const [addons, setAddons] = useState<AddonKey[]>(
     defaults.deep
       ? (Object.keys(ADDONS) as AddonKey[]) // deep clean includes every add-on
@@ -184,8 +191,9 @@ export function BookingForm({
               min={minDate}
               max={maxDate}
               defaultValue={v.scheduledFor ?? ""}
+              onChange={(e) => setVisitDate(e.target.value)}
               error={errors?.scheduledFor}
-              hint="Tomorrow or later."
+              hint={dayFull ? undefined : "Tomorrow or later."}
             />
             <SelectField
               name="startTime"
@@ -209,7 +217,12 @@ export function BookingForm({
           />
         </fieldset>
 
-        <SubmitButton pendingText="Sending your request…" className="btn-primary w-full lg:hidden">
+        {dayFull ? (
+          <p className="text-sm font-semibold text-red-700" role="alert">
+            {deepClean ? "That day is fully booked for deep cleans." : "That day is fully booked."} Choose another date.
+          </p>
+        ) : null}
+        <SubmitButton pendingText="Sending your request…" className="btn-primary w-full lg:hidden" disabled={dayFull}>
           Request booking
         </SubmitButton>
       </div>
@@ -230,7 +243,7 @@ export function BookingForm({
           </p>
         ) : null}
         <div className="hidden lg:block">
-          <SubmitButton pendingText="Sending your request…" className="btn-primary w-full">
+          <SubmitButton pendingText="Sending your request…" className="btn-primary w-full" disabled={dayFull}>
             Request booking
           </SubmitButton>
         </div>

@@ -3,8 +3,6 @@
  *
  * All money is stored in CENTS (integers) to avoid floating-point rounding errors.
  * e.g. 24000 = $240.00
- *
- * PLACEHOLDER VALUES: the add-on prices below are placeholders. Confirm them before launch.
  */
 
 export type SqftTierKey = "under_1500" | "1500_2500" | "2500_3500" | "over_3500";
@@ -46,7 +44,7 @@ export const FREQUENCIES: Record<FrequencyKey, { label: string; discount: number
 /** Deep clean multiplier applied to the base (one-time) price. */
 export const DEEP_CLEAN_MULTIPLIER = 1.5;
 
-/** Fixed add-on prices in cents. PLACEHOLDER prices. */
+/** Fixed add-on prices in cents. */
 export const ADDONS: Record<AddonKey, { label: string; priceCents: number }> = {
   inside_fridge: { label: "Inside fridge", priceCents: 3000 },
   inside_oven: { label: "Inside oven", priceCents: 3500 },

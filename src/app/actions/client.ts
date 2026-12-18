@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { parseDateOnly, todayInBusinessZone, visitStartInstant, addDays, formatDate } from "@/lib/dates";
 import { formatStartTime, startAllowed } from "@/lib/schedule-rules";
 import { notifyBusiness } from "@/lib/email";
-import { assignCleaners } from "@/lib/scheduling";
+import { cleanersFreeFor, isDayFull } from "@/lib/scheduling";
 import { syncPlanStatus } from "@/lib/bookings";
 import { checkServiceArea } from "@/lib/service-area-check";
 import { endDateOnResume, validatePauseRequest } from "@/lib/pause";
@@ -123,7 +123,10 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
   });
   if (!parsed.success) return err("Please check the new date and time.", fieldErrorsFrom(parsed.error));
 
-  const booking = await db.booking.findFirst({ where: { id: parsed.data.bookingId, userId: user.id } });
+  const booking = await db.booking.findFirst({
+    where: { id: parsed.data.bookingId, userId: user.id },
+    include: { cleaners: { select: { cleanerId: true } } },
+  });
   if (!booking || !["requested", "confirmed"].includes(booking.status)) {
     return err("This visit can't be changed.");
   }
@@ -142,22 +145,28 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
     return err("Deep cleans must start by 12pm.", { startTime: "Deep cleans must start by 12pm. Choose an earlier start time." });
   }
 
-  // Re-match cleaners for the new slot. The booking's current slot does not block itself.
-  const cleaners = await assignCleaners({
-    date: newDate,
-    startTime: parsed.data.startTime,
-    deepClean: booking.deepClean,
-    excludeBookingId: booking.id,
-  });
-  if (!cleaners) {
-    return err("No two cleaners are free at that time. Please choose another start time or date.", {
-      startTime: "No two cleaners are free at that time.",
-    });
+  // Daily capacity for the new date. The booking's own current slot does not count against it.
+  if (await isDayFull(newDate, booking.deepClean, booking.id)) {
+    return err("That day is fully booked. Please choose another date.", { newDate: "That day is fully booked." });
   }
+
+  // Cleaners assigned by hand stay on the visit if they are still free at the new time.
+  // Otherwise they are removed and the owner assigns cleaners again.
+  const keepCleaners =
+    booking.cleaners.length > 0 &&
+    (await cleanersFreeFor({
+      cleanerIds: booking.cleaners.map((c) => c.cleanerId),
+      date: newDate,
+      startTime: parsed.data.startTime,
+      deepClean: booking.deepClean,
+      excludeBookingId: booking.id,
+    }));
 
   await notifyBusiness(
     `Visit moved ${booking.confirmationCode}: ${booking.name}`,
-    `${booking.name} moved the visit to ${formatDate(newDate)} at ${formatStartTime(parsed.data.startTime)} (${booking.confirmationCode}). Cleaners: ${cleaners.map((c) => c.name).join(" and ")}.`,
+    `${booking.name} moved the visit to ${formatDate(newDate)} at ${formatStartTime(parsed.data.startTime)} (${booking.confirmationCode}). ${
+      keepCleaners ? "Cleaners kept." : "Cleaners need to be assigned again."
+    }`,
   );
 
   await db.booking.update({
@@ -165,7 +174,7 @@ export async function rescheduleVisitAction(_prev: FormState, formData: FormData
     data: {
       scheduledFor: newDate,
       startTime: parsed.data.startTime,
-      cleaners: { deleteMany: {}, create: cleaners.map((c) => ({ cleanerId: c.id })) },
+      ...(keepCleaners ? {} : { cleaners: { deleteMany: {} } }),
     },
   });
   revalidatePath("/dashboard");

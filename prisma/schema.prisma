@@ -164,6 +164,7 @@ model Booking {
 model Cleaner {
   id        String   @id @default(cuid())
   name      String
+  photoUrl  String?  // optional link to a photo, shown to clients so they can recognise their cleaners
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 

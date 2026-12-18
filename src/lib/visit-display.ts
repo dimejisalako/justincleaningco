@@ -15,6 +15,6 @@ export function arrivalLine(v: Pick<VisitWithCleaners, "startTime" | "deepClean"
 /** "Dana L. and Evette B." or a note while cleaners are not yet matched. */
 export function cleanerLine(v: Pick<VisitWithCleaners, "cleaners">): string {
   const names = v.cleaners.map((c) => c.cleaner.name);
-  if (names.length === 0) return "Cleaners will be matched when we confirm your visit.";
+  if (names.length === 0) return "Your cleaners will be confirmed before your visit.";
   return names.join(" and ");
 }

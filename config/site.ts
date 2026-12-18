@@ -27,5 +27,8 @@ export const DEEP_CLEAN_LATEST_START_HOUR = 12; // deep cleans must start by 12:
 /** Estimated length of each visit. Used to check whether a cleaner is free. */
 export const STANDARD_VISIT_HOURS = 2;
 export const DEEP_CLEAN_VISIT_HOURS = 5;
-/** Every visit is assigned this many cleaners from the active cleaner list. */
+/** Every visit gets this many cleaners. The owner assigns them by hand in the admin area. */
 export const CLEANERS_PER_VISIT = 2;
+/** Daily capacity. Once a day reaches a limit, that day is no longer offered for that type of clean. */
+export const MAX_STANDARD_BOOKINGS_PER_DAY = 3;
+export const MAX_DEEP_CLEANS_PER_DAY = 2;
